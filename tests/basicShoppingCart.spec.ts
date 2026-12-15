@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.only(
+test(
     'Basic e2e shopping cart', async function ({ browser }) {
         const URL = 'https://rahulshettyacademy.com/client';
         const locators = {
@@ -89,6 +89,20 @@ test.only(
                         }
                     }
                 }
+            },
+            paymentPage: {
+                shippingInfo: {
+                    countryInput: 'input[placeholder="Select Country"]',
+                    searchResults: {
+                        section: 'section.ta-results',
+                        result: 'button'
+                    },
+                    paymentForm: {
+                        inputs: 'form.ng-untouched input:not(.text-validated)',
+                        applyCoupnBtn: 'button[type="submit"]',
+                        placeOrderBtn: 'a.action__submit'
+                    }
+                }
             }
         }
         const expected = {
@@ -148,6 +162,13 @@ test.only(
             cartPage: {
                 heading: 'My Cart',
                 buyNowBtnTxt: 'Buy Now'
+            },
+            paymentPage: {
+                shippingInfo: {
+                    countryPlaceholder: 'Select Country',
+                    applyCouponBtnTxt: 'Apply Coupon',
+                    placeOrderBtnTxt: 'Place Order '
+                }
             }
         };
         const inputs = {
@@ -160,6 +181,13 @@ test.only(
                     occupation: '3: Engineer',
                     gender: 'male',
                     password: 'Random@123'
+                }
+            },
+            paymentPage: {
+                paymentForm: {
+                    cvv: '123',
+                    name: 'test',
+                    coupon: 'testing'
                 }
             }
         };
@@ -301,6 +329,58 @@ test.only(
             await expect(btnSection.locator(locators.cartPage.cartItems.item.btn.buyNowBtn)).toHaveText(expected.cartPage.buyNowBtnTxt);
             await expect(btnSection.locator(locators.cartPage.cartItems.item.btn.deleteBtn)).toBeVisible();
             await btnSection.locator(locators.cartPage.cartItems.item.btn.buyNowBtn).click();
+
+            // Payment page
+            await expect(page.locator(locators.paymentPage.shippingInfo.countryInput)).toHaveAttribute('placeholder');
+            expect(await page.locator(locators.paymentPage.shippingInfo.countryInput).getAttribute('placeholder')).toEqual(expected.paymentPage.shippingInfo.countryPlaceholder);
+            await page.locator(locators.paymentPage.shippingInfo.countryInput).pressSequentially('Ind', {delay: 3000});
+            const searchResultCount = await page.locator(locators.paymentPage.shippingInfo.searchResults.section).locator(locators.paymentPage.shippingInfo.searchResults.result).count();
+            const indiaResult = await page.locator(locators.paymentPage.shippingInfo.searchResults.section).getByRole('button', {name: /^india$/i}) 
+            for (let i = 0; i < searchResultCount; i++) {
+                const resultText = await page.locator(locators.paymentPage.shippingInfo.searchResults.section)
+                .locator(locators.paymentPage.shippingInfo.searchResults.result).nth(i).textContent();
+                console.log(`resulText from dropdown: ${resultText}`);
+                if(resultText?.trim().toLowerCase() === 'india') {
+                    console.log(`Country selected from dropdown: ${resultText}`);
+                    await page.locator(locators.paymentPage.shippingInfo.searchResults.section)
+                    .locator(locators.paymentPage.shippingInfo.searchResults.result).nth(i).click();
+                    break;
+                }
+            }
+            const paymentInputsCount = await page.locator(locators.paymentPage.shippingInfo.paymentForm.inputs).count();
+            for (let i = 0; i < paymentInputsCount; i++) {
+                switch (i) {
+                    case 0:
+                        await page.locator(locators.paymentPage.shippingInfo.paymentForm.inputs).nth(i).fill(inputs.paymentPage.paymentForm.cvv);
+                        break;
+                    case 1:
+                        await page.locator(locators.paymentPage.shippingInfo.paymentForm.inputs).nth(i).fill(inputs.paymentPage.paymentForm.name);
+                        break;
+                    case 2:
+                        await page.locator(locators.paymentPage.shippingInfo.paymentForm.inputs).nth(i).fill(inputs.paymentPage.paymentForm.coupon);
+                        break;
+                    default:
+                        break;
+                }
+            }
+            // await page.pause();
+            // console.log(`{india result is hidden}: ${await indiaResult.isHidden()}`);
+            // await page.locator('section.ta-results button').nth(1).click();
+            // if(! await indiaResult.isHidden()) {
+            //     await indiaResult.click();
+            // }
+            await page.locator(locators.paymentPage.shippingInfo.paymentForm.applyCoupnBtn).focus();
+            await expect(indiaResult).toBeHidden();
+            await expect(page.locator(locators.paymentPage.shippingInfo.countryInput)).toHaveValue(/^india$/i);
+            await expect(page.locator(locators.paymentPage.shippingInfo.paymentForm.applyCoupnBtn)).toHaveText(expected.paymentPage.shippingInfo.applyCouponBtnTxt);
+            await page.locator(locators.paymentPage.shippingInfo.paymentForm.applyCoupnBtn).click();
+            await expect(page.locator(locators.paymentPage.shippingInfo.paymentForm.placeOrderBtn)).toHaveText(expected.paymentPage.shippingInfo.placeOrderBtnTxt);
+            await page.locator(locators.paymentPage.shippingInfo.paymentForm.placeOrderBtn).click();
+            await expect(page.getByText('Thankyou for the order.')).toHaveText(' Thankyou for the order. ');
+            await expect(page.locator('td.em-spacer-1[style*="text-align: center"]', {has: page.locator('label')}).nth(0)).toHaveText('You can see all the Orders in Orders History Page');
+            await expect(page.locator('td.em-spacer-1[style*="text-align: center"]').filter({has: page.locator('label')}).nth(1)).not.toBeEmpty();
+            const orderId = await page.locator('td.em-spacer-1[style*="text-align: center"]').filter({has: page.locator('label')}).nth(1).textContent();
+            console.log(`Order Id: ${orderId}`);
         }
     }
 );
