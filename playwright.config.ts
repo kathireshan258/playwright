@@ -34,7 +34,9 @@ export default defineConfig({
 
       // browserName: 'chromium',
 
-      headless: false
+      headless: false,
+      screenshot: 'off',
+      video: 'off'
   },
 
   /* Configure projects for major browsers */
@@ -43,7 +45,13 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],  
-        channel: 'chrome' // Tells Playwright to use system Chrome 
+        channel: 'chrome', // Tells Playwright to use system Chrome 
+        video: 'off',
+        viewport: null,
+        deviceScaleFactor: undefined,
+        launchOptions: {
+          args: ['--start-maximized']
+        }
       },
     },
 

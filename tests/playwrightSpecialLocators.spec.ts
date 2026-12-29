@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 
-test.only('Playwright special locators', async function ({browser}) {
+test('Playwright special locators', async function ({browser}) {
 
     const locators = {
         homePage: {
@@ -23,7 +23,9 @@ test.only('Playwright special locators', async function ({browser}) {
 
 
 
-    const browserContext = await browser.newContext();
+    const browserContext = await browser.newContext({
+        recordVideo: {dir: 'test-results/video/'}       
+    });
     const page = await browserContext.newPage();
     const URL = "https://rahulshettyacademy.com/angularpractice/";
     await page.goto(URL);
@@ -56,6 +58,7 @@ test.only('Playwright special locators', async function ({browser}) {
     const radioBtn = page.locator('.form-group').filter({hasText: 'Student'}).getByRole('radio').nth(0);
     await radioBtn.check();
     expect(radioBtn.isChecked()).toBeTruthy();
-    await expect(page.locator('.form-group').filter({hasText: 'Employed'}).getByRole('radio').nth(1)).not.toBeChecked();
-    await page.waitForTimeout(3000);
+    await expect(page.locator('.form-group').filter({hasText: 'Employed'}).getByRole('radio').nth(1)).not.toBeChecked();``
+    // await page.waitForTimeout(3000);
+    await browser.close();
 });
