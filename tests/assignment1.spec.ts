@@ -2,7 +2,7 @@ import { test, expect, chromium } from '@playwright/test';
 
 const URL = 'https://eventhub.rahulshettyacademy.com/login';
 
-test.only('Event booking assignment 1', async ({ browser }) => {
+test('Event booking assignment 1', async ({ browser }) => {
 
     const expected = {
         loginPage: {
